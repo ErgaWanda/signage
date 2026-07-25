@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared-types/tsconfig.json" },
+    { "path": "apps/ws-server/tsconfig.json" },
+    { "path": "apps/device-client/tsconfig.json" },
+    { "path": "apps/dashboard/tsconfig.json" }
+  ]
+}

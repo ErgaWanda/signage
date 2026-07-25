@@ -1,0 +1,33 @@
+{
+  "name": "signage-control-panel",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others \"npm run dev:ws\" \"npm run dev:dashboard\" \"npm run dev:device\"",
+    "dev:dashboard": "npm run dev --workspace=apps/dashboard",
+    "dev:ws": "npm run dev --workspace=apps/ws-server",
+    "dev:device": "npm run dev --workspace=apps/device-client",
+    "build:dashboard": "npm run build --workspace=apps/dashboard",
+    "build:ws": "npm run build --workspace=apps/ws-server",
+    "build:device": "npm run build --workspace=apps/device-client"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "electron@33.4.11": true,
+    "unrs-resolver@1.12.2": true,
+    "sharp@0.34.5": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.25.12": true
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.4"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.3",
+    "@supabase/supabase-js": "^2.110.8"
+  }
+}
