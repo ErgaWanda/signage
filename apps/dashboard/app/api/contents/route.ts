@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
           .getPublicUrl(filePath);
 
         payload_url = urlData.publicUrl;
-      } else if (tipe === 'url' || tipe === 'text') {
+      } else if (tipe === 'text') {
         payload_url = urlValue || '';
       } else {
         return NextResponse.json(

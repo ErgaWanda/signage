@@ -74,7 +74,7 @@ export async function POST(
   const { deviceId } = await params;
 
   try {
-    const { content_id, urutan } = await request.json();
+    const { content_id, urutan, durasi_detik } = await request.json();
 
     if (!content_id) {
       return NextResponse.json(
@@ -126,6 +126,7 @@ export async function POST(
         playlist_id: playlist.id,
         content_id,
         urutan: finalUrutan,
+        durasi_detik: typeof durasi_detik === 'number' ? durasi_detik : 10,
       })
       .select('*, content:contents(*)')
       .single();
@@ -158,7 +159,7 @@ export async function PUT(
   const auth = await requireAuth();
   if ('error' in auth) return auth.error;
 
-  await params; // consume params
+  const { deviceId } = await params;
 
   try {
     const { items } = await request.json();
@@ -170,18 +171,62 @@ export async function PUT(
       );
     }
 
-    // Update each item's urutan
+    // Get or create playlist for this device
+    let { data: playlist } = await supabase
+      .from('playlists')
+      .select('id')
+      .eq('device_id', deviceId)
+      .single();
+
+    if (!playlist) {
+      const { data: newPlaylist } = await supabase
+        .from('playlists')
+        .insert({ device_id: deviceId })
+        .select('id')
+        .single();
+      playlist = newPlaylist;
+    }
+
+    if (!playlist) {
+      return NextResponse.json(
+        { success: false, error: 'Playlist not found' },
+        { status: 404 }
+      );
+    }
+
+    // Update each item's urutan and durasi_detik
     const updates = items.map(
-      (item: { id: string; urutan: number }) =>
-        supabase
+      (item: { id: string; urutan: number; durasi_detik?: number | string }) => {
+        const payload: { urutan: number; durasi_detik?: number } = { urutan: item.urutan };
+        const dur = Number(item.durasi_detik);
+        if (!isNaN(dur) && dur > 0) {
+          payload.durasi_detik = dur;
+        }
+        return supabase
           .from('playlist_items')
-          .update({ urutan: item.urutan })
-          .eq('id', item.id)
+          .update(payload)
+          .eq('id', item.id);
+      }
     );
 
-    await Promise.all(updates);
+    const results = await Promise.all(updates);
+    const firstError = results.find((r) => r.error);
+    if (firstError && firstError.error) {
+      console.error('[Playlist PUT Error]:', firstError.error);
+      return NextResponse.json(
+        { success: false, error: firstError.error.message },
+        { status: 500 }
+      );
+    }
 
-    return NextResponse.json({ success: true, data: { updated: items.length } });
+    // Re-fetch updated playlist items for this playlist
+    const { data: updatedItems } = await supabase
+      .from('playlist_items')
+      .select('*, content:contents(*)')
+      .eq('playlist_id', playlist.id)
+      .order('urutan', { ascending: true });
+
+    return NextResponse.json({ success: true, data: { items: updatedItems || [] } });
   } catch {
     return NextResponse.json(
       { success: false, error: 'Invalid request body' },

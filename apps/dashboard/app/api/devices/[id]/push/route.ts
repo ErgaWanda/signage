@@ -37,7 +37,9 @@ export async function POST(
 
     let pushPayload: Record<string, unknown> = { deviceId };
 
-    if (body.content_id) {
+    if (body.disconnect) {
+      pushPayload.disconnect = true;
+    } else if (body.content_id) {
       // Push single content
       const { data: content, error: contentError } = await supabase
         .from('contents')
@@ -59,12 +61,21 @@ export async function POST(
         judul: content.judul,
       };
     } else if (body.playlist) {
-      // Push entire playlist
-      const { data: playlist } = await supabase
+      // Push entire playlist (auto-create playlist row if missing)
+      let { data: playlist } = await supabase
         .from('playlists')
         .select('id')
         .eq('device_id', deviceId)
         .single();
+
+      if (!playlist) {
+        const { data: newPlaylist } = await supabase
+          .from('playlists')
+          .insert({ device_id: deviceId })
+          .select('id')
+          .single();
+        playlist = newPlaylist;
+      }
 
       if (!playlist) {
         return NextResponse.json(
@@ -82,7 +93,7 @@ export async function POST(
       if (!items || items.length === 0) {
         return NextResponse.json(
           { success: false, error: 'Playlist is empty' },
-          { status: 404 }
+          { status: 400 }
         );
       }
 
@@ -94,11 +105,12 @@ export async function POST(
           payload_url: content.payload_url,
           judul: content.judul,
           urutan: item.urutan,
+          durasi_detik: (item.durasi_detik as number) || 10,
         };
       });
     } else {
       return NextResponse.json(
-        { success: false, error: 'Either content_id or playlist: true is required' },
+        { success: false, error: 'Either content_id, playlist: true, or disconnect: true is required' },
         { status: 400 }
       );
     }

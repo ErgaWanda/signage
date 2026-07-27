@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useWebSocketClient } from './hooks/useWebSocketClient';
 import { ContentPlayer } from './components/ContentPlayer';
 import { ConnectionStatusIndicator } from './components/ConnectionStatusIndicator';
@@ -17,15 +17,25 @@ function App() {
     setInitialized(true);
   }, []);
 
-  const { connectionStatus, currentContent, retryCount } = useWebSocketClient(deviceId);
+  // Handle remote disconnect from Admin or manual disconnect
+  const handleRemoteDisconnect = useCallback(() => {
+    localStorage.removeItem('signage-device-id');
+    setDeviceId(null);
+  }, []);
+
+  const { connectionStatus, currentContent, retryCount, nextSlide } = useWebSocketClient(
+    deviceId,
+    handleRemoteDisconnect
+  );
 
   const handleDeviceIdSet = (id: string) => {
     setDeviceId(id);
   };
 
-  const handleReset = () => {
-    localStorage.removeItem('signage-device-id');
-    setDeviceId(null);
+  const handleDisconnect = () => {
+    if (confirm('Apakah Anda yakin ingin memutus koneksi (Disconnect) dari perangkat ini?')) {
+      handleRemoteDisconnect();
+    }
   };
 
   // Wait for initialization
@@ -33,7 +43,7 @@ function App() {
     return (
       <div className="loading-screen">
         <div className="loading-spinner-device" />
-        <div className="loading-text">Initializing...</div>
+        <div className="loading-text">Memuat Sistem...</div>
       </div>
     );
   }
@@ -45,32 +55,46 @@ function App() {
 
   return (
     <div className="device-app">
-      {/* Connection status indicator (top-right corner) */}
+      {/* Connection status overlay with explicit Disconnect button */}
       <div className="status-overlay">
         <ConnectionStatusIndicator
           status={connectionStatus}
           retryCount={retryCount}
         />
-        <button className="reset-btn" onClick={handleReset} title="Reset Device">
-          ⚙️
+        <button
+          className="disconnect-btn"
+          onClick={handleDisconnect}
+          title="Putuskan koneksi perangkat ini"
+        >
+          Disconnect
         </button>
       </div>
 
       {/* Content area */}
       {currentContent ? (
-        <ContentPlayer content={currentContent} />
+        <ContentPlayer content={currentContent} onEnded={nextSlide} />
       ) : (
         <div className="waiting-screen">
-          <div className="waiting-icon">📺</div>
-          <h2>Signage Device Ready</h2>
-          <p>Device ID: <code>{deviceId}</code></p>
-          <p className="waiting-status">
-            {connectionStatus === 'connected'
-              ? 'Waiting for content push from admin panel...'
-              : connectionStatus === 'reconnecting'
-              ? 'Reconnecting to server...'
-              : 'Disconnected from server'}
+          <div className="setup-logo-icon" style={{ marginBottom: 20 }}>⌘</div>
+          <h2>Perangkat Signage Siap</h2>
+          <p style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+            Device ID: <code style={{ fontFamily: 'monospace' }}>{deviceId}</code>
           </p>
+          <p className="waiting-status" style={{ marginTop: 12 }}>
+            {connectionStatus === 'connected'
+              ? 'Menunggu dorongan tayangan konten dari dashboard admin...'
+              : connectionStatus === 'reconnecting'
+              ? 'Menghubungkan ulang ke server relay...'
+              : 'Terputus dari server relay'}
+          </p>
+
+          <button
+            className="disconnect-main-btn"
+            onClick={handleDisconnect}
+            style={{ marginTop: 28 }}
+          >
+            Disconnect Perangkat Ini
+          </button>
         </div>
       )}
     </div>
@@ -78,3 +102,4 @@ function App() {
 }
 
 export default App;
+

@@ -21,6 +21,17 @@ export async function onDeviceRegister(
 
   console.log(`[Handler] Device registering: ${deviceId}`);
 
+  // Check if device is blocked due to recent admin disconnect
+  if (connectionManager.isDeviceBlocked(deviceId)) {
+    console.warn(`[Handler] Rejecting registration for blocked device: ${deviceId}`);
+    socket.send(JSON.stringify({
+      type: 'error',
+      message: `Device ${deviceId} was disconnected by admin.`,
+    }));
+    try { socket.close(); } catch {}
+    return;
+  }
+
   // Validasi: cek apakah device exists di database
   const { data: device, error } = await supabase
     .from('devices')
@@ -66,4 +77,41 @@ export async function onDeviceRegister(
   }));
 
   console.log(`[Handler] Device registered successfully: ${deviceId}`);
+
+  // Auto-send assigned playlist to device on register if exists (Tanpa perlu restart TV)
+  try {
+    const { data: playlist } = await supabase
+      .from('playlists')
+      .select('id')
+      .eq('device_id', deviceId)
+      .single();
+
+    if (playlist) {
+      const { data: items } = await supabase
+        .from('playlist_items')
+        .select('*, content:contents(*)')
+        .eq('playlist_id', playlist.id)
+        .order('urutan', { ascending: true });
+
+      if (items && items.length > 0) {
+        const playlistItems = items.map((item: any) => ({
+          id: item.content.id,
+          tipe: item.content.tipe,
+          payload_url: item.content.payload_url,
+          judul: item.content.judul,
+          urutan: item.urutan,
+          durasi_detik: item.durasi_detik || 10,
+        }));
+
+        socket.send(JSON.stringify({
+          type: 'playlist_push',
+          deviceId,
+          playlistItems,
+        }));
+        console.log(`[Handler] Auto-pushed initial playlist (${playlistItems.length} items) to device ${deviceId}`);
+      }
+    }
+  } catch (err) {
+    console.error('[Handler] Failed to auto-send initial playlist on register:', err);
+  }
 }

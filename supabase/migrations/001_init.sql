@@ -17,7 +17,7 @@ create table if not exists devices (
 create table if not exists contents (
   id uuid primary key default gen_random_uuid(),
   judul text not null,
-  tipe text not null check (tipe in ('image', 'video', 'url', 'text')),
+  tipe text not null check (tipe in ('image', 'video', 'text')),
   payload_url text not null,
   created_at timestamptz not null default now()
 );
@@ -42,8 +42,12 @@ create table if not exists playlist_items (
   id uuid primary key default gen_random_uuid(),
   playlist_id uuid not null references playlists(id) on delete cascade,
   content_id uuid not null references contents(id) on delete cascade,
-  urutan integer not null default 0
+  urutan integer not null default 0,
+  durasi_detik integer not null default 10
 );
+
+-- Ensure column exists if table was created previously
+alter table playlist_items add column if not exists durasi_detik integer not null default 10;
 
 -- Index untuk performa query
 create index if not exists idx_playlists_device_id on playlists(device_id);

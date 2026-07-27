@@ -1,20 +1,20 @@
 interface ContentPlayerProps {
   content: {
     id: string;
-    tipe: 'image' | 'video' | 'url' | 'text';
+    tipe: 'image' | 'video' | 'text';
     payload_url: string;
     judul: string;
   };
+  onEnded?: () => void;
 }
 
 /**
  * ContentPlayer — renders content fullscreen based on type.
  * - image: <img> fullscreen
- * - video: <video autoPlay loop muted>
- * - url: <iframe>
+ * - video: <video autoPlay muted> (triggers onEnded callback for playlist cycling)
  * - text: styled fullscreen div
  */
-export function ContentPlayer({ content }: ContentPlayerProps) {
+export function ContentPlayer({ content, onEnded }: ContentPlayerProps) {
   switch (content.tipe) {
     case 'image':
       return (
@@ -32,26 +32,15 @@ export function ContentPlayer({ content }: ContentPlayerProps) {
       return (
         <div className="content-player">
           <video
+            key={`${content.id}-${content.payload_url}`}
             src={content.payload_url}
             className="content-player-media"
             autoPlay
-            loop
             muted
             playsInline
+            onEnded={onEnded}
           />
           <div className="content-player-title">{content.judul}</div>
-        </div>
-      );
-
-    case 'url':
-      return (
-        <div className="content-player">
-          <iframe
-            src={content.payload_url}
-            className="content-player-iframe"
-            title={content.judul}
-            sandbox="allow-scripts allow-same-origin allow-popups"
-          />
         </div>
       );
 

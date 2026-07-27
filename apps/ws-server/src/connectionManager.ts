@@ -14,10 +14,40 @@ class ConnectionManager {
   // Set of dashboard observer sockets
   private dashboardSockets: Set<WebSocket> = new Set();
 
+  // Temporarily blocked devices (disconnected by admin)
+  private blockedDevices: Map<string, number> = new Map();
+
+  /**
+   * Temporarily block a device ID from re-registering
+   */
+  blockDevice(deviceId: string, durationMs = 15000): void {
+    this.blockedDevices.set(deviceId, Date.now() + durationMs);
+    console.log(`[ConnectionManager] Device ${deviceId} blocked from re-registering for ${durationMs}ms`);
+  }
+
+  /**
+   * Check if a device ID is currently blocked
+   */
+  isDeviceBlocked(deviceId: string): boolean {
+    const expiresAt = this.blockedDevices.get(deviceId);
+    if (!expiresAt) return false;
+    if (Date.now() > expiresAt) {
+      this.blockedDevices.delete(deviceId);
+      return false;
+    }
+    return true;
+  }
+
   /**
    * Register a device connection
    */
   registerDevice(deviceId: string, socket: WebSocket): void {
+    // Jika device sedang di-block karena disconnect admin, jangan di-register
+    if (this.isDeviceBlocked(deviceId)) {
+      console.warn(`[ConnectionManager] Rejected registration for blocked device: ${deviceId}`);
+      return;
+    }
+
     // Jika device sudah terdaftar dengan socket lain, hapus yang lama
     const existingSocket = this.deviceSockets.get(deviceId);
     if (existingSocket && existingSocket !== socket) {

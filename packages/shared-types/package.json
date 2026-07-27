@@ -4,5 +4,7 @@
   "private": true,
   "main": "./index.ts",
   "types": "./index.ts",
-  "scripts": {}
+  "scripts": {
+    "build": "tsc"
+  }
 }

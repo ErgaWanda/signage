@@ -28,10 +28,10 @@ export default function LoginPage() {
         router.push('/devices');
         router.refresh();
       } else {
-        setError(data.error || 'Login failed');
+        setError(data.error || 'Login gagal. Periksa kembali email dan password Anda.');
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError('Terjadi kesalahan jaringan. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -39,25 +39,26 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      {/* Animated background orbs */}
-      <div className="login-bg">
-        <div className="login-bg-orb login-bg-orb-1" />
-        <div className="login-bg-orb login-bg-orb-2" />
-        <div className="login-bg-orb login-bg-orb-3" />
-      </div>
-
       <div className="login-card">
         <div className="login-logo">
-          <div className="login-logo-icon">S</div>
+          <div className="login-logo-icon">⌘</div>
           <h1>Signage Control Panel</h1>
-          <p>Sign in to manage your digital signage</p>
+          <p>Sistem Pengelolaan Digital Signage Terpusat</p>
         </div>
 
-        {error && <div className="login-error">⚠️ {error}</div>}
+        {error && (
+          <div style={{
+            background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c',
+            borderRadius: 'var(--radius-md)', padding: '10px 14px', fontSize: '0.8rem',
+            marginBottom: 20, textAlign: 'center'
+          }}>
+            {error}
+          </div>
+        )}
 
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label" htmlFor="email">Email Address</label>
+            <label className="form-label" htmlFor="email">Alamat Email</label>
             <input
               id="email"
               className="form-input"
@@ -71,7 +72,7 @@ export default function LoginPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="password">Password</label>
+            <label className="form-label" htmlFor="password">Kata Sandi (Password)</label>
             <input
               id="password"
               className="form-input"
@@ -85,17 +86,26 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="btn btn-primary login-btn"
+            className="btn btn-primary"
             disabled={loading}
+            style={{ width: '100%', padding: '10px 16px', marginTop: 8 }}
           >
-            {loading ? '⏳ Signing in...' : '🔐 Sign In'}
+            {loading ? 'Memproses Masuk...' : 'Masuk ke Control Panel'}
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: 24, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Default: admin@signage.local / admin123
+        <div style={{
+          textAlign: 'center', marginTop: 24, padding: '10px 14px',
+          background: 'var(--secondary)', borderRadius: 'var(--radius-md)',
+          fontSize: '0.75rem', color: 'var(--muted-foreground)'
+        }}>
+          <div>Akun Demo Sistem:</div>
+          <div style={{ marginTop: 4, fontFamily: 'monospace', fontWeight: 600, color: 'var(--foreground)' }}>
+            admin@signage.local / admin123
+          </div>
         </div>
       </div>
     </div>
   );
 }
+

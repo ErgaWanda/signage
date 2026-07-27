@@ -10,6 +10,7 @@ import { onDashboardSubscribe } from './handlers/onDashboardSubscribe';
 import { onHeartbeat } from './handlers/onHeartbeat';
 import { onDisconnect } from './handlers/onDisconnect';
 import { internalApiRouter } from './internalApi';
+import { supabase } from './supabase';
 
 // Load environment variables
 dotenv.config();
@@ -80,13 +81,20 @@ wss.on('connection', (socket: WebSocket) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
+  try {
+    // Reset any stale online device statuses in DB to offline on startup
+    await supabase.from('devices').update({ status: 'offline' }).neq('status', 'offline');
+  } catch (err) {
+    console.error('[WS] Failed to sync initial device status to DB:', err);
+  }
+
   console.log('');
   console.log('╔══════════════════════════════════════════════════╗');
   console.log('║     Signage Control Panel — WebSocket Server    ║');
   console.log('╠══════════════════════════════════════════════════╣');
-  console.log(`║  HTTP API:    http://localhost:${PORT}              ║`);
   console.log(`║  WebSocket:   ws://localhost:${PORT}                ║`);
+  console.log(`║  Dashboard:   http://localhost:3000              ║`);
   console.log('║  Status:      ✅ Running                        ║');
   console.log('╚══════════════════════════════════════════════════╝');
   console.log('');

@@ -17,7 +17,7 @@ export interface Device {
 export interface Content {
   id: string;
   judul: string;
-  tipe: 'image' | 'video' | 'url' | 'text';
+  tipe: 'image' | 'video' | 'text';
   payload_url: string;
   created_at: string;
 }
@@ -40,6 +40,7 @@ export interface PlaylistItem {
   playlist_id: string;
   content_id: string;
   urutan: number;
+  durasi_detik?: number;
   // Joined fields (optional, populated on GET)
   content?: Content;
 }
@@ -88,6 +89,7 @@ export interface PlaylistPushMessage {
     payload_url: string;
     judul: string;
     urutan: number;
+    durasi_detik?: number;
   }>;
 }
 
@@ -141,10 +143,11 @@ export interface UpdateContentRequest {
 export interface AttachPlaylistRequest {
   content_id: string;
   urutan: number;
+  durasi_detik?: number;
 }
 
 export interface ReorderPlaylistRequest {
-  items: Array<{ id: string; urutan: number }>;
+  items: Array<{ id: string; urutan: number; durasi_detik?: number }>;
 }
 
 export interface PushCommandRequest {

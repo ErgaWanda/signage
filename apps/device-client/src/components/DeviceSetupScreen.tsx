@@ -4,10 +4,6 @@ interface DeviceSetupScreenProps {
   onDeviceIdSet: (deviceId: string) => void;
 }
 
-/**
- * DeviceSetupScreen — shown on first run when no device_id is set.
- * Input device ID (UUID from the admin panel), saved to localStorage.
- */
 export function DeviceSetupScreen({ onDeviceIdSet }: DeviceSetupScreenProps) {
   const [deviceId, setDeviceId] = useState('');
   const [error, setError] = useState('');
@@ -17,17 +13,15 @@ export function DeviceSetupScreen({ onDeviceIdSet }: DeviceSetupScreenProps) {
     const trimmed = deviceId.trim();
 
     if (!trimmed) {
-      setError('Please enter a Device ID');
+      setError('Silakan masukkan Device ID terlebih dahulu');
       return;
     }
 
-    // Basic UUID validation (loose)
     if (trimmed.length < 8) {
-      setError('Device ID seems too short. Use the UUID from the admin panel.');
+      setError('Device ID terlalu pendek. Gunakan UUID dari admin control panel.');
       return;
     }
 
-    // Save to localStorage
     localStorage.setItem('signage-device-id', trimmed);
     onDeviceIdSet(trimmed);
   };
@@ -36,34 +30,35 @@ export function DeviceSetupScreen({ onDeviceIdSet }: DeviceSetupScreenProps) {
     <div className="setup-screen">
       <div className="setup-card">
         <div className="setup-logo">
-          <div className="setup-logo-icon">S</div>
-          <h1>Signage Device</h1>
-          <p>Enter your Device ID from the admin panel to get started</p>
+          <div className="setup-logo-icon">⌘</div>
+          <h1>Signage Screen Setup</h1>
+          <p>Masukkan Device ID dari Control Panel Admin untuk menghubungkan layar</p>
         </div>
 
         {error && <div className="setup-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="setup-field">
-            <label htmlFor="device-id">Device ID</label>
+            <label htmlFor="device-id">Device Key / ID</label>
             <input
               id="device-id"
               type="text"
               value={deviceId}
               onChange={(e) => { setDeviceId(e.target.value); setError(''); }}
-              placeholder="e.g., a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+              placeholder="e.g., eaf0bc30-d98e-4d0a-b528-fc93beb175e2"
               autoFocus
             />
           </div>
           <button type="submit" className="setup-btn">
-            🔗 Connect Device
+            Hubungkan Layar Ini
           </button>
         </form>
 
         <div className="setup-hint">
-          You can find your Device ID in the admin panel under Devices → Device Detail
+          Device ID dapat Anda salin langsung dari menu Perangkat Signage pada Admin Panel
         </div>
       </div>
     </div>
   );
 }
+

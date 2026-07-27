@@ -1,42 +1,49 @@
 'use client';
 
 import { useState } from 'react';
+import { showError, showSuccess } from '@/lib/swal';
 
 interface PushButtonProps {
   deviceId: string;
-  label?: string;
-  variant?: 'playlist' | 'content';
   contentId?: string;
+  playlist?: boolean;
+  label?: string;
+  className?: string;
+  onSuccess?: () => void;
 }
 
-export function PushButton({ deviceId, label = 'Push Playlist', variant = 'playlist', contentId }: PushButtonProps) {
+export function PushButton({
+  deviceId,
+  contentId,
+  playlist = false,
+  label = '🚀 Push',
+  className = 'btn btn-primary',
+  onSuccess,
+}: PushButtonProps) {
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
 
   const handlePush = async () => {
     setLoading(true);
-    setSuccess(false);
-
     try {
-      const body = variant === 'playlist'
-        ? { playlist: true }
-        : { content_id: contentId };
-
       const res = await fetch(`/api/devices/${deviceId}/push`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          content_id: contentId,
+          playlist,
+        }),
       });
 
-      if (res.ok) {
-        setSuccess(true);
-        setTimeout(() => setSuccess(false), 2000);
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        showSuccess('Pesan Pushed!', 'Tayangan berhasil dikirim ke perangkat.');
+        onSuccess?.();
       } else {
-        const data = await res.json();
-        alert(data.error || 'Push failed');
+        showError('Gagal Push', data.error || 'Terjadi kesalahan saat memicu push.');
       }
     } catch {
-      alert('Failed to push');
+      showError('Gagal Push', 'Terjadi kesalahan koneksi jaringan.');
     } finally {
       setLoading(false);
     }
@@ -44,11 +51,11 @@ export function PushButton({ deviceId, label = 'Push Playlist', variant = 'playl
 
   return (
     <button
-      className={`btn ${success ? 'btn-secondary' : 'btn-primary'}`}
+      className={className}
       onClick={handlePush}
       disabled={loading}
     >
-      {loading ? '⏳ Pushing...' : success ? '✅ Sent!' : `📤 ${label}`}
+      {loading ? '⏳ Push...' : label}
     </button>
   );
 }
