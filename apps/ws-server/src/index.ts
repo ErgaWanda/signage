@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { WebSocketServer, WebSocket } from 'ws';
 import dotenv from 'dotenv';
+import path from 'path';
 import type { WSMessageFromClient } from 'shared-types';
 
 import { onDeviceRegister } from './handlers/onDeviceRegister';
@@ -12,7 +13,8 @@ import { onDisconnect } from './handlers/onDisconnect';
 import { internalApiRouter } from './internalApi';
 import { supabase } from './supabase';
 
-// Load environment variables
+// Load environment variables from monorepo root first, then local
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 dotenv.config();
 
 const PORT = parseInt(process.env.PORT || '4001', 10);
